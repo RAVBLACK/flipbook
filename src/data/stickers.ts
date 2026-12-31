@@ -1,0 +1,25 @@
+import { StickerDefinition } from '../types/flipbook';
+
+export const STICKERS: StickerDefinition[] = [
+  { id: 'wax-seal', label: 'Wax Seal', category: 'Vintage', color: '#9E3A32', accent: '#E5B9A8' },
+  { id: 'vintage-stamp', label: 'Postage Stamp', category: 'Vintage', color: '#7D5C3E', accent: '#D8C3A5' },
+  { id: 'botanical-sprig', label: 'Botanical Sprig', category: 'Vintage', color: '#6D8266', accent: '#A6B89E' },
+  { id: 'passport-stamp', label: 'Passport Stamp', category: 'Travel', color: '#315463', accent: '#C16244' },
+  { id: 'compass', label: 'Compass Rose', category: 'Travel', color: '#2E4954', accent: '#C99B6D' },
+  { id: 'map-pin', label: 'Location Pin', category: 'Travel', color: '#C16244', accent: '#F3DFD6' },
+  { id: 'vintage-plane', label: 'Paper Plane', category: 'Travel', color: '#3A5A68', accent: '#E0ECEF' },
+  { id: 'airmail', label: 'Air Mail', category: 'Travel', color: '#B44D3D', accent: '#355470' },
+  { id: 'heart-outline', label: 'Delicate Heart', category: 'Love', color: '#C46D7E', accent: '#F4D8DE' },
+  { id: 'polaroid-heart', label: 'Blush Heart', category: 'Love', color: '#D47B8C', accent: '#FFE8EC' },
+  { id: 'floral-branch', label: 'Floral Accent', category: 'Love', color: '#BC848F', accent: '#83997E' },
+  { id: 'washi-tape', label: 'Washi Strip', category: 'Scrapbook', color: '#DFC39B', accent: '#F4E5CE' },
+  { id: 'paper-clip', label: 'Brass Clip', category: 'Scrapbook', color: '#B38D53', accent: '#E8D2AA' },
+  { id: 'star-doodle', label: 'Star Doodle', category: 'Scrapbook', color: '#C99449', accent: '#F6E1B5' },
+  { id: 'sunny-badge', label: 'Sunny Day', category: 'Celebration', color: '#D99B43', accent: '#FCE8C0' },
+  { id: 'smile-pin', label: 'Happy Note', category: 'Scrapbook', color: '#C87B5A', accent: '#F8DFD3' },
+  { id: 'sparkle-gold', label: 'Gold Sparkle', category: 'Minimal', color: '#C9A96E', accent: '#F5E8C8' },
+  { id: 'star-sparkle', label: 'Four-Point Star', category: 'Minimal', color: '#221F1B', accent: '#B97A56' },
+  { id: 'minimal-circle', label: 'Studio Dot', category: 'Minimal', color: '#B97A56', accent: '#E6DDD0' },
+  { id: 'minimal-line', label: 'Fine Rule', category: 'Minimal', color: '#8E867B', accent: '#D8CFC2' },
+  { id: 'editorial-tag', label: 'Issue Badge', category: 'Minimal', color: '#C85A3F', accent: '#FFFFFF' },
+];

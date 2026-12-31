@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-hand: "Caveat", "Patrick Hand", cursive;
+  --font-script: "Patrick Hand", "Caveat", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-cream: #FAF7F2;
+  --color-cream-deep: #F1ECE3;
+  --color-ink: #221F1B;
+  --color-ink-muted: #6C655D;
+  --color-ink-soft: #968E84;
+  --color-sand: #E6DDD0;
+  --color-terracotta: #B97A56;
+  --color-terracotta-dark: #9B6141;
+  --color-sage: #7A8B76;
+  --color-gold: #C9A96E;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #221F1B;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  button, a, [role="button"] {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #B97A56;
+    outline-offset: 2px;
+  }
+}
+
+/* Soft custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(108, 101, 93, 0.24);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(108, 101, 93, 0.42);
+}
+
+/* Subtle paper grain texture overlay */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(34, 31, 27, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(120, 90, 55, 0.025) 1px, transparent 0);
+  background-size: 22px 22px, 31px 31px;
+  background-position: 0 0, 11px 14px;
+}
+
+.vintage-grain {
+  background-image:
+    radial-gradient(rgba(96, 65, 36, 0.055) 1px, transparent 0),
+    linear-gradient(180deg, rgba(120, 82, 42, 0.03) 0%, transparent 18%, transparent 82%, rgba(92, 62, 32, 0.05) 100%);
+  background-size: 18px 18px, 100% 100%;
+}
+
+.travel-grid {
+  background-image:
+    linear-gradient(rgba(74, 102, 112, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 102, 112, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.scrapbook-dots {
+  background-image: radial-gradient(rgba(140, 110, 80, 0.12) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.luxury-sheen {
+  background-image:
+    radial-gradient(ellipse at 25% 15%, rgba(201, 169, 110, 0.09) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(201, 169, 110, 0.06) 0%, transparent 50%);
+}
+
+.romantic-glow {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(232, 167, 178, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 90% 92%, rgba(242, 198, 194, 0.22) 0%, transparent 45%);
+}
+
+/* StPageFlip realism enhancements */
+.stf__wrapper {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.stf__parent {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+.stf__block {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  perspective: 2200px;
+}
+
+.stf__item {
+  position: absolute;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.stf__outerShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.stf__innerShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.stf__hardShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.stf__hardInnerShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Book page edge shading for physical spine depth */
+.flipbook-page-left::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.13) 0%, rgba(0, 0, 0, 0.04) 4%, transparent 12%);
+  z-index: 30;
+}
+
+.flipbook-page-right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.13) 0%, rgba(0, 0, 0, 0.04) 4%, transparent 12%);
+  z-index: 30;
+}
+
+/* Washi tape effect for scrapbook theme */
+.washi-tape {
+  background: linear-gradient(135deg, rgba(238, 212, 178, 0.78) 0%, rgba(226, 194, 154, 0.68) 100%);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.12);
+  backdrop-filter: blur(1px);
+  border-left: 1px dashed rgba(255, 255, 255, 0.4);
+  border-right: 1px dashed rgba(255, 255, 255, 0.4);
+}
+
+.washi-tape-pink {
+  background: linear-gradient(135deg, rgba(244, 198, 205, 0.78) 0%, rgba(235, 178, 189, 0.68) 100%);
+}
+
+.washi-tape-sage {
+  background: linear-gradient(135deg, rgba(188, 206, 185, 0.78) 0%, rgba(168, 189, 165, 0.68) 100%);
+}
+
+/* Photo filter presets */
+.photo-filter-none { filter: none; }
+.photo-filter-warm { filter: saturate(1.12) sepia(0.14) contrast(1.02) brightness(1.02); }
+.photo-filter-vintage { filter: sepia(0.38) contrast(0.95) brightness(0.98) saturate(0.85); }
+.photo-filter-bw { filter: grayscale(1) contrast(1.08) brightness(1.02); }
+.photo-filter-fade { filter: contrast(0.86) brightness(1.07) saturate(0.82); }
+.photo-filter-crisp { filter: contrast(1.1) saturate(1.14) brightness(1.01); }
+
+/* Print styling for exporting/printing book */
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    margin: 0 auto 0 auto !important;
+    width: 100% !important;
+    height: 100vh !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Soft glass surfaces */
+.glass-panel {
+  background: rgba(255, 252, 247, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glass-dark {
+  background: rgba(22, 20, 18, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
