@@ -8,34 +8,17 @@ function sha256(input) {
   return crypto.createHash('sha256').update(`flipora:${input}`).digest('hex');
 }
 
-function json(statusCode, data) {
-  return {
-    statusCode,
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
     },
-    body: JSON.stringify(data),
-  };
+  });
 }
 
-function getCreatorToken(event) {
-  return (
-    event.headers?.['x-flipora-token'] ||
-    event.headers?.['X-Flipora-Token'] ||
-    ''
-  );
-}
-
-function sanitizeForOwner(book) {
-  const { password_hash, edit_token_hash, ...safe } = book;
-  return {
-    ...safe,
-    has_password: Boolean(password_hash),
-  };
-}
-
-function sanitizeForViewer(book) {
+function sanitizeBook(book) {
   const { password_hash, edit_token_hash, ...safe } = book;
   return {
     ...safe,
@@ -57,73 +40,76 @@ function sanitizeMeta(book, isOwner) {
   };
 }
 
-export async function handler(event) {
+export default async function handler(req) {
   try {
-    const method = event.httpMethod;
-    const qs = event.queryStringParameters || {};
+    const method = req.method.toUpperCase();
+    const url = new URL(req.url);
+    const qs = url.searchParams;
+    const token = req.headers.get('x-flipora-token') || '';
+
     const books = getStore(BOOKS_STORE);
     const slugs = getStore(SLUGS_STORE);
-    const token = getCreatorToken(event);
 
     // ------------------------------------------------------------------------
     // GET: Health / Fetch meta / Fetch full book for owner
     // ------------------------------------------------------------------------
     if (method === 'GET') {
-      if (qs.ping === '1') {
-        return json(200, { ok: true, mode: 'netlify-blobs' });
+      if (qs.get('ping') === '1') {
+        return json({ ok: true, mode: 'netlify-blobs' });
       }
 
       // Public/private preview metadata ONLY (never returns pages or hashes)
-      if (qs.meta === '1' && qs.slug) {
-        const bookId = await slugs.get(qs.slug, { type: 'text' });
-        if (!bookId) return json(404, { error: 'Not found' });
+      if (qs.get('meta') === '1' && qs.get('slug')) {
+        const bookId = await slugs.get(qs.get('slug'), { type: 'text' });
+        if (!bookId) return json({ error: 'Not found' }, 404);
         const book = await books.get(bookId, { type: 'json' });
-        if (!book) return json(404, { error: 'Not found' });
+        if (!book) return json({ error: 'Not found' }, 404);
 
         const isOwner = Boolean(token && book.edit_token_hash === sha256(token));
         if (!isOwner && (!book.published || book.visibility === 'private')) {
-          return json(404, { error: 'Not found' });
+          return json({ error: 'Not found' }, 404);
         }
-        return json(200, sanitizeMeta(book, isOwner));
+        return json(sanitizeMeta(book, isOwner));
       }
 
       // Owner fetching their own book for editing
-      if (qs.id) {
-        const book = await books.get(qs.id, { type: 'json' });
-        if (!book) return json(404, { error: 'Not found' });
+      const id = qs.get('id');
+      if (id) {
+        const book = await books.get(id, { type: 'json' });
+        if (!book) return json({ error: 'Not found' }, 404);
         const isOwner = Boolean(token && book.edit_token_hash === sha256(token));
-        if (!isOwner) return json(403, { error: 'Creator token required' });
-        return json(200, sanitizeForOwner(book));
+        if (!isOwner) return json({ error: 'Creator token required' }, 403);
+        return json(sanitizeBook(book));
       }
 
-      return json(400, { error: 'Missing query parameter' });
+      return json({ error: 'Missing query parameter' }, 400);
     }
 
     // ------------------------------------------------------------------------
     // POST: Create, Save/Update (creator-only), or Unlock (viewer password check)
     // ------------------------------------------------------------------------
     if (method === 'POST') {
-      const body = JSON.parse(event.body || '{}');
+      const body = await req.json().catch(() => ({}));
 
       // Unlock a shared flipbook (server-side password check!)
       if (body.action === 'unlock') {
         const slug = String(body.slug || '').trim();
         const password = String(body.password || '');
-        if (!slug) return json(400, { error: 'Missing slug' });
+        if (!slug) return json({ error: 'Missing slug' }, 400);
 
         const bookId = await slugs.get(slug, { type: 'text' });
-        if (!bookId) return json(404, { error: 'Not found' });
+        if (!bookId) return json({ error: 'Not found' }, 404);
         const book = await books.get(bookId, { type: 'json' });
-        if (!book) return json(404, { error: 'Not found' });
+        if (!book) return json({ error: 'Not found' }, 404);
 
         const isOwner = Boolean(token && book.edit_token_hash === sha256(token));
         if (!isOwner && (!book.published || book.visibility === 'private')) {
-          return json(404, { error: 'Not found' });
+          return json({ error: 'Not found' }, 404);
         }
 
         if (!isOwner && book.password_hash) {
           if (sha256(password) !== book.password_hash) {
-            return json(401, { error: 'Incorrect password' });
+            return json({ error: 'Incorrect password' }, 401);
           }
         }
 
@@ -132,14 +118,14 @@ export async function handler(event) {
           await books.setJSON(book.id, book);
         }
 
-        return json(200, sanitizeForViewer(book));
+        return json(sanitizeBook(book));
       }
 
       // Save / Create / Update flipbook (only creator with matching edit_token can overwrite)
       if (body.action === 'save') {
         const incoming = body.book;
         if (!incoming || !incoming.id || !incoming.share_slug) {
-          return json(400, { error: 'Invalid flipbook payload' });
+          return json({ error: 'Invalid flipbook payload' }, 400);
         }
 
         const existing = await books.get(incoming.id, { type: 'json' });
@@ -148,7 +134,10 @@ export async function handler(event) {
 
         if (existing) {
           if (!token || existing.edit_token_hash !== sha256(token)) {
-            return json(403, { error: 'Only the creator can modify this flipbook or its password.' });
+            return json(
+              { error: 'Only the creator can modify this flipbook or its password.' },
+              403
+            );
           }
           editTokenHash = existing.edit_token_hash;
           nextPasswordHash = existing.password_hash || null;
@@ -158,15 +147,13 @@ export async function handler(event) {
             await slugs.delete(existing.share_slug);
           }
         } else {
-          // New flipbook — bind to creator's secret edit token
           if (!token || token.length < 16) {
-            return json(400, { error: 'Missing creator token' });
+            return json({ error: 'Missing creator token' }, 400);
           }
           editTokenHash = sha256(token);
           nextPasswordHash = null;
         }
 
-        // Only creator can set, change, or remove password
         if (typeof body.newPassword === 'string' && body.newPassword.trim().length > 0) {
           nextPasswordHash = sha256(body.newPassword.trim());
         } else if (body.removePassword === true) {
@@ -187,31 +174,35 @@ export async function handler(event) {
         await books.setJSON(record.id, record);
         await slugs.set(record.share_slug, record.id);
 
-        return json(200, sanitizeForOwner(record));
+        return json(sanitizeBook(record));
       }
 
-      return json(400, { error: 'Unsupported action' });
+      return json({ error: 'Unsupported action' }, 400);
     }
 
     // ------------------------------------------------------------------------
     // DELETE: Creator-only deletion
     // ------------------------------------------------------------------------
     if (method === 'DELETE') {
-      const id = qs.id;
-      if (!id) return json(400, { error: 'Missing book id' });
+      const id = qs.get('id');
+      if (!id) return json({ error: 'Missing book id' }, 400);
       const existing = await books.get(id, { type: 'json' });
-      if (!existing) return json(200, { ok: true });
+      if (!existing) return json({ ok: true });
       if (!token || existing.edit_token_hash !== sha256(token)) {
-        return json(403, { error: 'Only the creator can delete this flipbook.' });
+        return json({ error: 'Only the creator can delete this flipbook.' }, 403);
       }
       if (existing.share_slug) await slugs.delete(existing.share_slug);
       await books.delete(id);
-      return json(200, { ok: true });
+      return json({ ok: true });
     }
 
-    return json(405, { error: 'Method not allowed' });
+    return json({ error: 'Method not allowed' }, 405);
   } catch (err) {
     console.error('Netlify flipbooks function error:', err);
-    return json(500, { error: err?.message || 'Internal server error' });
+    return json({ error: err?.message || 'Internal server error' }, 500);
   }
 }
+
+export const config = {
+  path: '/api/flipbooks',
+};

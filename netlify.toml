@@ -7,16 +7,6 @@
   node_bundler = "esbuild"
 
 [[redirects]]
-  from = "/api/flipbooks"
-  to = "/.netlify/functions/flipbooks"
-  status = 200
-
-[[redirects]]
-  from = "/api/assets"
-  to = "/.netlify/functions/assets"
-  status = 200
-
-[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
