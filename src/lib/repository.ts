@@ -477,6 +477,49 @@ export async function uploadFlipbookPhoto(
   return { url: dataUrl, width, height };
 }
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read audio file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function uploadFlipbookAudio(
+  file: File,
+  onProgress?: (pct: number) => void
+): Promise<{ url: string; title: string }> {
+  const MAX_BYTES = 4.2 * 1024 * 1024; // ~4.2 MB keeps base64 safely under Netlify Function payload limit
+  if (file.size > MAX_BYTES) {
+    throw new Error('Audio file must be under 4 MB for direct upload (or paste a direct MP3 URL below).');
+  }
+  onProgress?.(20);
+  const dataUrl = await readFileAsDataUrl(file);
+  onProgress?.(55);
+
+  const defaultTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+
+  const hasCloud = await checkNetlifyApi();
+  if (hasCloud) {
+    const res = await fetch('/api/assets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error || 'Audio upload failed');
+    }
+    const data = await res.json();
+    onProgress?.(100);
+    return { url: data.url, title: defaultTitle };
+  }
+
+  onProgress?.(100);
+  return { url: dataUrl, title: defaultTitle };
+}
+
 export async function verifyBookPassword(book: Flipbook, input: string): Promise<boolean> {
   if (!book.password) return !book.has_password;
   if (book.password === input) return true;

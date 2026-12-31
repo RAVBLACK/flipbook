@@ -43,10 +43,11 @@ import {
   ArrowUp,
   ArrowDown,
   RefreshCw,
+  Music,
 } from 'lucide-react';
 import { useEditorStore } from '../store/editorStore';
 import { useAuthStore } from '../store/authStore';
-import { getFlipbookById, uploadFlipbookPhoto } from '../lib/repository';
+import { getFlipbookById, uploadFlipbookAudio, uploadFlipbookPhoto } from '../lib/repository';
 import { getTheme, PAGE_BACKGROUND_SWATCHES, THEME_LIST } from '../data/themes';
 import { STICKERS } from '../data/stickers';
 import { FlipbookPage } from '../components/flipbook/FlipbookPage';
@@ -264,8 +265,11 @@ export const EditorPage: React.FC = () => {
   const [mobilePanel, setMobilePanel] = useState<'none' | 'pages' | 'inspector'>('none');
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const replaceTargetPhotoIdRef = useRef<string | null>(null);
+  const [audioUploadProgress, setAudioUploadProgress] = useState<number | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -1238,6 +1242,142 @@ export const EditorPage: React.FC = () => {
                   className="accent-[#221F1B]"
                 />
               </label>
+            </div>
+
+            {/* Background Song / Soundtrack */}
+            <div className="space-y-3 rounded-2xl border border-[#E6DDD0] bg-white p-3.5">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#221F1B] uppercase">
+                  <Music className="h-3.5 w-3.5 text-[#B97A56]" />
+                  Background Song
+                </label>
+                {book.design_settings.backgroundMusicUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateDesignSettings({
+                        backgroundMusicUrl: undefined,
+                        backgroundMusicTitle: undefined,
+                      })
+                    }
+                    className="text-[10px] text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[11px] leading-relaxed text-[#6C655D]">
+                Add a song so viewers can listen while flipping through your shared book.
+              </p>
+
+              <input
+                ref={audioInputRef}
+                type="file"
+                accept="audio/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setAudioError(null);
+                  setAudioUploadProgress(10);
+                  try {
+                    const res = await uploadFlipbookAudio(file, setAudioUploadProgress);
+                    updateDesignSettings({
+                      backgroundMusicUrl: res.url,
+                      backgroundMusicTitle:
+                        book.design_settings.backgroundMusicTitle?.trim() || res.title,
+                      backgroundMusicAutoplay: book.design_settings.backgroundMusicAutoplay ?? true,
+                    });
+                  } catch (err) {
+                    setAudioError(err instanceof Error ? err.message : 'Could not upload song');
+                  } finally {
+                    setTimeout(() => setAudioUploadProgress(null), 500);
+                  }
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={() => audioInputRef.current?.click()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#D8CFC2] bg-[#FAF7F2] px-3 py-2.5 text-xs font-medium text-[#221F1B] transition hover:border-[#221F1B]/40 hover:bg-[#F3EDE2]"
+              >
+                <Upload className="h-3.5 w-3.5 text-[#B97A56]" />
+                {book.design_settings.backgroundMusicUrl ? 'Replace Audio File' : 'Upload Song (MP3 / WAV / M4A)'}
+              </button>
+
+              {audioUploadProgress !== null && (
+                <div className="space-y-1">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+                    <div
+                      className="h-full rounded-full bg-[#B97A56] transition-all"
+                      style={{ width: `${audioUploadProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-[10px] text-[#6C655D]">Uploading song… {audioUploadProgress}%</p>
+                </div>
+              )}
+
+              {audioError && (
+                <p className="flex items-start gap-1 text-[10px] text-red-600">
+                  <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span>{audioError}</span>
+                </p>
+              )}
+
+              <div>
+                <label className="mb-1 block text-[10px] text-[#6C655D]">Or paste direct audio URL (.mp3)</label>
+                <input
+                  type="url"
+                  value={
+                    book.design_settings.backgroundMusicUrl?.startsWith('data:')
+                      ? ''
+                      : book.design_settings.backgroundMusicUrl ?? ''
+                  }
+                  onChange={(e) =>
+                    updateDesignSettings({
+                      backgroundMusicUrl: e.target.value.trim() || undefined,
+                      backgroundMusicAutoplay: book.design_settings.backgroundMusicAutoplay ?? true,
+                    })
+                  }
+                  placeholder="https://example.com/song.mp3"
+                  className="w-full rounded-lg border border-[#E6DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] text-[#221F1B] placeholder:text-[#968E84] focus:border-[#221F1B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[10px] text-[#6C655D]">Song title shown to viewers</label>
+                <input
+                  type="text"
+                  value={book.design_settings.backgroundMusicTitle ?? ''}
+                  onChange={(e) => updateDesignSettings({ backgroundMusicTitle: e.target.value })}
+                  placeholder="e.g. Golden Hour — Piano"
+                  className="w-full rounded-lg border border-[#E6DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] text-[#221F1B] placeholder:text-[#968E84] focus:border-[#221F1B] focus:outline-none"
+                />
+              </div>
+
+              {book.design_settings.backgroundMusicUrl && (
+                <>
+                  <audio
+                    controls
+                    src={book.design_settings.backgroundMusicUrl}
+                    className="h-9 w-full"
+                    preload="metadata"
+                  />
+                  <label className="flex items-center justify-between text-[11px] text-[#221F1B]">
+                    <span>Auto-play when opened</span>
+                    <input
+                      type="checkbox"
+                      checked={book.design_settings.backgroundMusicAutoplay ?? true}
+                      onChange={(e) =>
+                        updateDesignSettings({ backgroundMusicAutoplay: e.target.checked })
+                      }
+                      className="accent-[#221F1B]"
+                    />
+                  </label>
+                </>
+              )}
             </div>
           </>
         )}

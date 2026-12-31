@@ -10,6 +10,7 @@ import { getTheme } from '../data/themes';
 import { Flipbook } from '../types/flipbook';
 import { FlipbookViewer } from '../components/flipbook/FlipbookViewer';
 import { FlipbookPage } from '../components/flipbook/FlipbookPage';
+import { MusicPlayer } from '../components/flipbook/MusicPlayer';
 
 export const ViewerPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -220,6 +221,15 @@ export const ViewerPage: React.FC = () => {
       <main className="no-print flex flex-1 items-center justify-center px-2 pb-4 sm:px-6">
         <FlipbookViewer book={book} />
       </main>
+
+      {/* Creator-added Soundtrack Player */}
+      {book.design_settings.backgroundMusicUrl && (
+        <MusicPlayer
+          src={book.design_settings.backgroundMusicUrl}
+          title={book.design_settings.backgroundMusicTitle}
+          autoplay={book.design_settings.backgroundMusicAutoplay ?? true}
+        />
+      )}
 
       {/* Clean Printable Page Stack (for PDF export / printing) */}
       <div className="print-only">

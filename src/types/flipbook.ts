@@ -110,6 +110,8 @@ export interface DesignSettings {
   aspectRatio: 'portrait' | 'square' | 'landscape';
   pageTurnSound: boolean;
   backgroundMusicUrl?: string;
+  backgroundMusicTitle?: string;
+  backgroundMusicAutoplay?: boolean;
   accentColor?: string;
 }
 
